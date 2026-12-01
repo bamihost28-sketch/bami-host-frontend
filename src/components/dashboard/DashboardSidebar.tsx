@@ -28,6 +28,7 @@ import {
   Mail,
   FileSignature,
   Droplets,
+  BatteryCharging,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -89,6 +90,7 @@ const sidebarItems: SidebarItem[] = [
   { id: "filling-station", label: "Filling Station", icon: Building, category: "business", requiredPermissions: ["view_filling_station"], isPremium: true, path: "/dashboard/filling-station" },
   { id: "equipment", label: "Equipment Rental", icon: Building, category: "business", requiredPermissions: ["view_equipment"], isPremium: true, path: "/dashboard/equipment" },
   { id: "car-wash", label: "Car Wash", icon: Droplets, category: "business", requiredPermissions: ["view_car_wash"], isPremium: true, path: "/dashboard/car-wash" },
+  { id: "phone-charging", label: "Phone Charging", icon: BatteryCharging, category: "business", requiredPermissions: ["view_phone_charging"], isPremium: true, path: "/dashboard/phone-charging" },
   { id: "personal-portfolios", label: "Personal Life", icon: Wallet, category: "financial", requiredPermissions: ["view_personal_portfolios"], isPremium: true, path: "/dashboard/personal-portfolios" },
   { id: "reports", label: "Reports", icon: FileText, category: "financial", requiredPermissions: ["view_reports"], isPremium: true, path: "/dashboard/reports" },
   { id: "transactions", label: "Transactions", icon: DollarSign, category: "financial", requiredPermissions: ["view_all_data"], path: "/dashboard/transactions" },

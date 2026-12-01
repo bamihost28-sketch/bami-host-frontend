@@ -14,6 +14,8 @@ export interface CarWashStation {
   address?: string | null;
   owner?: string | null;
   members: Array<{ userId: string; email: string; role: 'staff' | 'admin' }>;
+  kind?: 'car_wash' | 'charging';
+  settings?: { prices?: Record<string, Record<string, number>>; slots?: number; overdueHours?: number };
   opensAt?: string | null;
   closesAt?: string | null;
   isActive: boolean;
@@ -24,6 +26,7 @@ export interface CarWashStation {
 
 export interface CreateStationPayload {
   name: string;
+  kind?: 'car_wash' | 'charging';
   description?: string;
   address?: string;
   opensAt?: string;
@@ -253,6 +256,56 @@ export interface CarWashRecordsResponse {
   data: CarWashRecord[];
 }
 
+export const DEVICE_TYPES: Record<string, string> = { phone: 'Phone', tablet: 'Tablet', powerbank: 'Power bank', laptop: 'Laptop', other: 'Other' };
+export const CHARGE_TYPES: Record<string, string> = { standard: 'Standard', fast: 'Fast' };
+
+export interface ChargeTicket {
+  id: string;
+  workerName?: string | null;
+  tag: number;
+  slot?: string | null;
+  deviceType: string;
+  chargeType: string;
+  brand?: string | null;
+  model?: string | null;
+  condition?: string | null;
+  photoUrl: string;
+  customerName?: string | null;
+  customerPhone: string;
+  price: number;
+  amountPaid?: number | null;
+  paymentMethod?: string | null;
+  belowPrice: boolean;
+  status: 'charging' | 'ready' | 'collected' | 'void';
+  receivedAt: string;
+  readyAt?: string | null;
+  collectedAt?: string | null;
+  collectedNote?: string | null;
+  voidReason?: string | null;
+  overdue: boolean;
+}
+
+export interface ChargeTickets {
+  success: boolean;
+  slots: number;
+  summary: { devices: number; amount: number };
+  data: ChargeTicket[];
+}
+
+export interface ChargeStatistics {
+  days: number;
+  devices: number;
+  collected: number;
+  amount: number;
+  belowPrice: number;
+  averageMinutes: number | null;
+  devicesByType: { type: string; count: number }[];
+  busyHours: { hour: number; count: number }[];
+  returningCustomers: number;
+  frequent: { name?: string | null; phone: string; visits: number; amount: number; lastVisit: string }[];
+  overdue: ChargeTicket[];
+}
+
 interface ListResponse<T> { success: boolean; count: number; total?: number; data: T[] }
 interface ItemResponse<T> { success: boolean; data: T }
 
@@ -267,7 +320,7 @@ export const carWashApi = createApi({
     },
   })),
   tagTypes: ['CarWashStation', 'CarWashStationList', 'CarWashService', 'CarWashAddon',
-    'CarWashVehicle', 'CarWashOrder', 'CarWashOrderList', 'CarWashTicket', 'CarWashTicketList', 'CarWashStaff', 'CarWashRecord'],
+    'CarWashVehicle', 'CarWashOrder', 'CarWashOrderList', 'CarWashTicket', 'CarWashTicketList', 'CarWashStaff', 'CarWashRecord', 'Charge'],
   endpoints: (builder) => ({
     // ── overview ──────────────────────────────────────────────────────────
     getCarWashOverviewAll: builder.query<ItemResponse<CarWashOverviewAll>, void>({
@@ -278,8 +331,8 @@ export const carWashApi = createApi({
     }),
 
     // ── stations ──────────────────────────────────────────────────────────
-    getCarWashStations: builder.query<ListResponse<CarWashStation>, void>({
-      query: () => '/api/carwash/stations',
+    getCarWashStations: builder.query<ListResponse<CarWashStation>, { kind?: 'car_wash' | 'charging' } | void>({
+      query: (arg) => ({ url: '/api/carwash/stations', params: arg && arg.kind ? { kind: arg.kind } : {} }),
       providesTags: (result) =>
         result
           ? [...result.data.map((s) => ({ type: 'CarWashStation' as const, id: s.id })), { type: 'CarWashStationList' as const, id: 'LIST' }]
@@ -314,6 +367,27 @@ export const carWashApi = createApi({
     voidCarWashRecord: builder.mutation<{ success: boolean }, { id: string; reason: string }>({
       query: ({ id, reason }) => ({ url: `/api/carwash/records/${id}/void`, method: 'PATCH', body: { reason } }),
       invalidatesTags: ['CarWashRecord'],
+    }),
+
+    // ── phone charging ────────────────────────────────────────────────────
+    getChargeTickets: builder.query<ChargeTickets, { stationId: string; scope: 'active' | 'day'; day?: string }>({
+      query: ({ stationId, scope, day }) => ({ url: `/api/charge/stations/${stationId}/tickets`, params: { scope, ...(day ? { day } : {}) } }),
+      providesTags: ['Charge'],
+    }),
+    voidChargeTicket: builder.mutation<{ success: boolean }, { id: string; reason: string }>({
+      query: ({ id, reason }) => ({ url: `/api/charge/tickets/${id}/void`, method: 'PATCH', body: { reason } }),
+      invalidatesTags: ['Charge'],
+    }),
+    getChargeStatistics: builder.query<{ success: boolean; data: ChargeStatistics }, { stationId: string; days: number }>({
+      query: ({ stationId, days }) => ({ url: `/api/charge/stations/${stationId}/statistics`, params: { days } }),
+      providesTags: ['Charge'],
+    }),
+    getChargeSummary: builder.query<{ success: boolean; data: { available: boolean; text: string | null } }, { stationId: string; days: number }>({
+      query: ({ stationId, days }) => ({ url: `/api/charge/stations/${stationId}/ai-summary`, params: { days } }),
+    }),
+    saveChargeSettings: builder.mutation<{ success: boolean }, { stationId: string; data: { prices: Record<string, Record<string, number>>; slots: number; overdueHours: number } }>({
+      query: ({ stationId, data }) => ({ url: `/api/charge/stations/${stationId}/settings`, method: 'PUT', body: data }),
+      invalidatesTags: [{ type: 'CarWashStationList', id: 'LIST' }],
     }),
 
     // ── staff ─────────────────────────────────────────────────────────────
@@ -446,6 +520,11 @@ export const {
   useGetCarWashStationOverviewQuery,
   useGetCarWashStationsQuery,
   useGetCarWashRecordsQuery,
+  useGetChargeTicketsQuery,
+  useVoidChargeTicketMutation,
+  useGetChargeStatisticsQuery,
+  useGetChargeSummaryQuery,
+  useSaveChargeSettingsMutation,
   useGetCarWashStatisticsQuery,
   useVoidCarWashRecordMutation,
   useGetCarWashStationQuery,

@@ -126,6 +126,12 @@ export const PERMISSIONS: Record<string, Permission> = {
     description: 'Access to Bami-Wash operations and data',
     category: 'business'
   },
+  'view_phone_charging': {
+    id: 'view_phone_charging',
+    name: 'View Phone Charging',
+    description: 'Access to phone charging operations and data',
+    category: 'business'
+  },
   'manage_car_wash': {
     id: 'manage_car_wash',
     name: 'Manage Car Wash',
@@ -468,6 +474,7 @@ export const ROLE_CONFIGS: Record<string, RoleConfig> = {
       'view_filling_station',
       'view_equipment',
       'view_car_wash',
+      'view_phone_charging',
       'view_payment_history',
       'manage_reports',
       'view_all_data',
@@ -506,6 +513,7 @@ export const ROLE_CONFIGS: Record<string, RoleConfig> = {
       'view_filling_station',
       'view_equipment',
       'view_car_wash',
+      'view_phone_charging',
       'view_payment_history',
       'manage_reports',
       'view_all_data',
@@ -555,6 +563,7 @@ export const ROLE_CONFIGS: Record<string, RoleConfig> = {
       'view_equipment',
       'manage_equipment',
       'view_car_wash',
+      'view_phone_charging',
       'manage_car_wash',
       'manage_commissions',
       'view_payment_history',
@@ -601,6 +610,7 @@ export const ROLE_CONFIGS: Record<string, RoleConfig> = {
       'view_equipment',
       'manage_equipment',
       'view_car_wash',
+      'view_phone_charging',
       'manage_car_wash',
       'manage_commissions',
       'view_payment_history',
@@ -766,6 +776,7 @@ export const NAVIGATION_PERMISSIONS: Record<string, string[]> = {
   'estate': ['view_estate'],
   'filling-station': ['view_filling_station'],
   'car-wash': ['view_car_wash'],
+  'phone-charging': ['view_phone_charging'],
   'equipment': ['view_equipment'],
   'personal-portfolios': ['view_personal_portfolios'],
   // Strategic Hiring Navigation

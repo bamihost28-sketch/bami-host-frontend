@@ -21,6 +21,7 @@ import { AddPropertyPage } from '@/components/dashboard/business/AddPropertyPage
 import { TenantDetailPage } from '@/components/dashboard/business/TenantDetailPage';
 import { FillingStationManagement } from '@/components/dashboard/business/FillingStationManagement';
 import { CarWashManagement } from '@/components/dashboard/business/CarWashManagement';
+import { ChargeManagement } from '@/components/dashboard/business/charge/ChargeManagement';
 import { EquipmentManagement } from '@/components/dashboard/business/EquipmentManagement';
 import { AccountingManagement } from '@/components/dashboard/business/AccountingManagement';
 import { CRMDashboard } from '@/components/dashboard/CRMDashboard';
@@ -102,6 +103,7 @@ const DashboardRouter: React.FC = () => {
     if (pathname.includes('estate')) return 'estate';
     if (pathname.includes('filling-station')) return 'filling-station';
     if (pathname.includes('car-wash')) return 'car-wash';
+    if (pathname.includes('phone-charging')) return 'phone-charging';
     if (pathname.includes('equipment')) return 'equipment';
     if (pathname.includes('personal-portfolios')) return 'personal-portfolios';
     if (pathname.includes('goals')) return 'goals';
@@ -354,6 +356,20 @@ const DashboardRouter: React.FC = () => {
               feature="Car Wash Management"
               showUpgradePrompt={true}
               viewName="car-wash"
+            />
+          }
+        />
+
+        {/* Phone Charging */}
+        <Route
+          path="/phone-charging"
+          element={
+            <ProtectedRoute
+              element={<ChargeManagement />}
+              requiredPermissions={['view_phone_charging']}
+              feature="Phone Charging"
+              showUpgradePrompt={true}
+              viewName="phone-charging"
             />
           }
         />

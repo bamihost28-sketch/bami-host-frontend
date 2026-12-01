@@ -476,7 +476,7 @@ function TicketsTab({ stationId }: { stationId: string }) {
   );
 }
 
-function StaffTab({ stationId }: { stationId: string }) {
+export function StaffTab({ stationId }: { stationId: string }) {
   const { toast } = useToast();
   const { data, isFetching } = useGetCarWashStaffQuery(stationId);
   const [addStaff, { isLoading: adding }] = useAddCarWashStaffMutation();
