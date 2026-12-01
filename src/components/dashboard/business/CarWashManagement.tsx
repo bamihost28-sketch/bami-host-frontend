@@ -16,9 +16,12 @@ import {
   useUpdateCarWashOrderStatusMutation, useGetCarWashServicesQuery,
   useCreateCarWashServiceMutation, useGetCarWashStationTicketsQuery,
   useResolveCarWashTicketMutation, useGetCarWashStaffQuery,
-  useAddCarWashStaffMutation, type CarWashOrderStatus,
+  useAddCarWashStaffMutation, useResetCarWashStaffPasswordMutation, useUpdateCarWashServiceMutation, VEHICLE_TYPES, type CarWashService,
+  type CarWashOrderStatus,
 } from "@/services/carWashApi";
 import { CarWashRecords } from "./CarWashRecords";
+import { CarWashStats } from "./CarWashStats";
+import { StaffLoginDialog, type StaffLogin } from "./StaffLoginDialog";
 
 const STATUS_LABEL: Record<CarWashOrderStatus, string> = {
   scheduled: "Scheduled", queued: "Queued", in_wash: "In Wash", drying: "Drying",
@@ -182,12 +185,14 @@ function StationDashboard({ stationId, stationName, canCancel }: { stationId: st
       <Tabs defaultValue="records">
         <TabsList>
           <TabsTrigger value="records">Wash Records</TabsTrigger>
+          {canCancel && <TabsTrigger value="stats">Statistics</TabsTrigger>}
           <TabsTrigger value="queue">Live Queue</TabsTrigger>
           <TabsTrigger value="services">Services & Pricing</TabsTrigger>
           <TabsTrigger value="tickets">Support Tickets</TabsTrigger>
           <TabsTrigger value="staff">Staff</TabsTrigger>
         </TabsList>
         <TabsContent value="records"><CarWashRecords stationId={stationId} canCancel={canCancel} /></TabsContent>
+        {canCancel && <TabsContent value="stats"><CarWashStats stationId={stationId} /></TabsContent>}
         <TabsContent value="queue"><QueueTab stationId={stationId} /></TabsContent>
         <TabsContent value="services"><ServicesTab stationId={stationId} /></TabsContent>
         <TabsContent value="tickets"><TicketsTab stationId={stationId} /></TabsContent>
@@ -267,15 +272,31 @@ function ServicesTab({ stationId }: { stationId: string }) {
   const [price, setPrice] = useState("");
   const [duration, setDuration] = useState("20");
   const [kind, setKind] = useState<"queue" | "slot">("queue");
+  const [updateService, { isLoading: updating }] = useUpdateCarWashServiceMutation();
+  const [editing, setEditing] = useState<CarWashService | null>(null);
+  const [typePrices, setTypePrices] = useState<Record<string, string>>({});
+
+  const openForm = (service: CarWashService | null) => {
+    setEditing(service);
+    setName(service?.name ?? "");
+    setPrice(service ? String(service.basePrice) : "");
+    setDuration(String(service?.durationMin ?? 20));
+    setTypePrices(Object.fromEntries((service?.typePrices ?? []).map((t) => [t.type, String(t.price)])));
+    setOpen(true);
+  };
 
   const handleCreate = async () => {
     if (!name.trim() || !price) return;
     try {
-      await createService({ stationId, data: { name: name.trim(), basePrice: Number(price), durationMin: Number(duration), kind } }).unwrap();
-      toast({ title: "Service added" });
-      setOpen(false); setName(""); setPrice(""); setDuration("20");
-    } catch {
-      toast({ title: "Couldn't add service", variant: "destructive" });
+      const prices = Object.fromEntries(
+        Object.entries(typePrices).filter(([, v]) => v.trim() !== "").map(([t, v]) => [t, Number(v)]));
+      const values = { name: name.trim(), basePrice: Number(price), durationMin: Number(duration), typePrices: prices };
+      if (editing) await updateService({ id: editing.id, stationId, data: values }).unwrap();
+      else await createService({ stationId, data: { ...values, kind } }).unwrap();
+      toast({ title: editing ? "Service saved" : "Service added" });
+      setOpen(false);
+    } catch (e: any) {
+      toast({ title: "Couldn't save the service", description: typeof e?.data?.detail === "string" ? e.data.detail : undefined, variant: "destructive" });
     }
   };
 
@@ -283,7 +304,7 @@ function ServicesTab({ stationId }: { stationId: string }) {
     <Card className="mt-4">
       <CardContent className="pt-6 space-y-4">
         <div className="flex justify-end">
-          <Button size="sm" onClick={() => setOpen(true)}><Plus className="h-3.5 w-3.5 mr-1.5" />Add Service</Button>
+          <Button size="sm" onClick={() => openForm(null)}><Plus className="h-3.5 w-3.5 mr-1.5" />Add Service</Button>
         </div>
         {isFetching && services.length === 0 ? (
           <p className="text-sm text-muted-foreground">Loading…</p>
@@ -297,6 +318,8 @@ function ServicesTab({ stationId }: { stationId: string }) {
                 <TableHead>Kind</TableHead>
                 <TableHead>Duration</TableHead>
                 <TableHead>Price</TableHead>
+                <TableHead>By car type</TableHead>
+                <TableHead className="text-right">Action</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -306,6 +329,12 @@ function ServicesTab({ stationId }: { stationId: string }) {
                   <TableCell className="capitalize">{s.kind}</TableCell>
                   <TableCell>{s.durationMin} min</TableCell>
                   <TableCell>{fmtNaira(s.basePrice)}</TableCell>
+                  <TableCell className="text-xs">
+                    {(s.typePrices ?? []).map((t) => `${VEHICLE_TYPES[t.type] ?? t.type} ${fmtNaira(t.price)}`).join(", ") || "—"}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Button size="sm" variant="outline" onClick={() => openForm(s)}>Edit</Button>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -314,8 +343,8 @@ function ServicesTab({ stationId }: { stationId: string }) {
       </CardContent>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle>Add Service</DialogTitle></DialogHeader>
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>{editing ? "Edit Service" : "Add Service"}</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div className="grid gap-2">
               <Label>Name</Label>
@@ -331,12 +360,25 @@ function ServicesTab({ stationId }: { stationId: string }) {
                 <Input type="number" value={duration} onChange={(e) => setDuration(e.target.value)} />
               </div>
             </div>
+            <div className="grid gap-2">
+              <Label>Price by car type (₦)</Label>
+              <p className="text-xs text-muted-foreground">Leave a box empty to charge the price above.</p>
+              <div className="grid grid-cols-2 gap-3">
+                {Object.entries(VEHICLE_TYPES).map(([type, label]) => (
+                  <label key={type} className="grid gap-1 text-xs">
+                    {label}
+                    <Input type="number" min={0} value={typePrices[type] ?? ""} placeholder={price}
+                           onChange={(e) => setTypePrices({ ...typePrices, [type]: e.target.value })} />
+                  </label>
+                ))}
+              </div>
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button onClick={handleCreate} disabled={creating || !name.trim() || !price}>
+            <Button onClick={handleCreate} disabled={creating || updating || !name.trim() || !price}>
               {creating ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : null}
-              Add
+              {editing ? "Save" : "Add"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -442,6 +484,20 @@ function StaffTab({ stationId }: { stationId: string }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [login, setLogin] = useState<StaffLogin | null>(null);
+  const [resetPassword, { isLoading: resetting }] = useResetCarWashStaffPasswordMutation();
+  const [confirm, setConfirm] = useState<{ userId: string; name: string } | null>(null);
+
+  const handleReset = async () => {
+    if (!confirm) return;
+    try {
+      const { data: d } = await resetPassword({ stationId, userId: confirm.userId }).unwrap();
+      setConfirm(null);
+      setLogin({ name: d.name, phone: d.phone ?? "", password: d.tempPassword, sent: d.credentialsSent });
+    } catch (e: any) {
+      toast({ title: "Couldn't create a new password", description: e?.data?.detail, variant: "destructive" });
+    }
+  };
 
   const handleAdd = async () => {
     if (!name.trim() || phone.replace(/\D/g, "").length < 10) {
@@ -450,10 +506,15 @@ function StaffTab({ stationId }: { stationId: string }) {
     }
     try {
       const result = await addStaff({ stationId, data: { name: name.trim(), email: email.trim() || undefined, phone: phone.trim() } }).unwrap();
-      toast({ title: "Staff added", description: result.data?.accountCreated === false ? "They already have an account and sign in with their existing password." : result.data?.credentialsSent ? (result.data?.login === "phone" ? `They sign in with their phone number. Temporary password: ${result.data?.tempPassword ?? ""}` : "Login credentials sent.") : undefined });
+      const d = result.data;
+      if (d?.tempPassword) {
+        setLogin({ name: d.name ?? name.trim(), phone: d.phone ?? phone.trim(), password: d.tempPassword, sent: !!d.credentialsSent });
+      } else {
+        toast({ title: "Staff added", description: "They already have an account and sign in with their existing password." });
+      }
       setOpen(false); setName(""); setEmail(""); setPhone("");
-    } catch {
-      toast({ title: "Couldn't add staff", variant: "destructive" });
+    } catch (e: any) {
+      toast({ title: "Couldn't add staff", description: e?.data?.detail, variant: "destructive" });
     }
   };
 
@@ -470,29 +531,59 @@ function StaffTab({ stationId }: { stationId: string }) {
             <TableHeader>
               <TableRow>
                 <TableHead>Name</TableHead>
+                <TableHead>Phone number</TableHead>
                 <TableHead>Email</TableHead>
                 <TableHead>Role</TableHead>
+                <TableHead className="text-right">Login</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {data?.owner && (
                 <TableRow>
                   <TableCell>{data.owner.name}</TableCell>
-                  <TableCell>{data.owner.email}</TableCell>
+                  <TableCell>{data.owner.phone || "—"}</TableCell>
+                  <TableCell>{data.owner.email || "—"}</TableCell>
                   <TableCell><Badge>Admin (Owner)</Badge></TableCell>
+                  <TableCell />
                 </TableRow>
               )}
               {(data?.members ?? []).map((m) => (
                 <TableRow key={m.userId}>
                   <TableCell>{m.name}</TableCell>
-                  <TableCell>{m.email}</TableCell>
+                  <TableCell>{m.phone || "—"}</TableCell>
+                  <TableCell>{m.email || "—"}</TableCell>
                   <TableCell className="capitalize">{m.role}</TableCell>
+                  <TableCell className="text-right">
+                    {m.canResetPassword && (
+                      <Button size="sm" variant="outline" onClick={() => setConfirm({ userId: m.userId, name: m.name ?? "this worker" })}>
+                        New password
+                      </Button>
+                    )}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         )}
       </CardContent>
+
+      <StaffLoginDialog login={login} onClose={() => setLogin(null)} />
+
+      <Dialog open={!!confirm} onOpenChange={(o) => !o && setConfirm(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>New password for {confirm?.name}?</DialogTitle>
+            <DialogDescription>Their current password will stop working.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirm(null)}>Cancel</Button>
+            <Button onClick={handleReset} disabled={resetting}>
+              {resetting ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : null}
+              Create password
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md">

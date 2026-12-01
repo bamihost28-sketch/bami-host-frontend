@@ -54,6 +54,8 @@ export interface CarWashStaffMember {
   name: string | null;
   role: 'staff' | 'admin';
   isActive: boolean | null;
+  phone?: string | null;
+  canResetPassword?: boolean;
 }
 
 export interface AssignStaffPayload {
@@ -70,6 +72,7 @@ export interface CarWashService {
   name: string;
   description?: string | null;
   basePrice: number;
+  typePrices?: { type: string; price: number }[];
   durationMin: number;
   kind: 'queue' | 'slot';
   isActive: boolean;
@@ -83,6 +86,7 @@ export interface CreateServicePayload {
   basePrice: number;
   durationMin?: number;
   kind?: 'queue' | 'slot';
+  typePrices?: Record<string, number>;
 }
 export type UpdateServicePayload = Partial<CreateServicePayload>;
 
@@ -222,6 +226,24 @@ export interface CarWashRecord {
   voided: boolean;
   voidReason?: string | null;
   repeatToday: boolean;
+  vehicleType?: string | null;
+  listPrice?: number | null;
+  belowPrice?: boolean;
+}
+
+export const VEHICLE_TYPES: Record<string, string> = {
+  saloon: 'Saloon', suv: 'SUV', pickup: 'Pickup', bus: 'Bus', truck: 'Truck', tricycle: 'Keke', motorcycle: 'Motorcycle',
+};
+
+export interface CarWashStatistics {
+  days: number;
+  washes: number;
+  amount: number;
+  uniqueCars: number;
+  returningCars: number;
+  belowPrice: number;
+  types: { type: string; cars: number }[];
+  frequent: { plate: string; visits: number; amount: number; lastVisit: string; vehicleType?: string | null }[];
 }
 
 export interface CarWashRecordsResponse {
@@ -281,6 +303,10 @@ export const carWashApi = createApi({
     }),
 
     // ── daily wash records ────────────────────────────────────────────────
+    getCarWashStatistics: builder.query<{ success: boolean; data: CarWashStatistics }, { stationId: string; days: number }>({
+      query: ({ stationId, days }) => ({ url: `/api/carwash/stations/${stationId}/statistics`, params: { days } }),
+      providesTags: ['CarWashRecord'],
+    }),
     getCarWashRecords: builder.query<CarWashRecordsResponse, { stationId: string; day: string }>({
       query: ({ stationId, day }) => ({ url: `/api/carwash/stations/${stationId}/records`, params: day ? { day } : {} }),
       providesTags: ['CarWashRecord'],
@@ -291,6 +317,12 @@ export const carWashApi = createApi({
     }),
 
     // ── staff ─────────────────────────────────────────────────────────────
+    resetCarWashStaffPassword: builder.mutation<
+      { success: boolean; data: { name: string; phone?: string | null; tempPassword: string; credentialsSent: boolean } },
+      { stationId: string; userId: string }
+    >({
+      query: ({ stationId, userId }) => ({ url: `/api/carwash/stations/${stationId}/staff/${userId}/reset-password`, method: 'POST' }),
+    }),
     getCarWashStaff: builder.query<{ success: boolean; owner: CarWashStaffMember | null; members: CarWashStaffMember[] }, string>({
       query: (stationId) => `/api/carwash/stations/${stationId}/staff`,
       providesTags: (r, e, stationId) => [{ type: 'CarWashStaff', id: stationId }],
@@ -414,6 +446,7 @@ export const {
   useGetCarWashStationOverviewQuery,
   useGetCarWashStationsQuery,
   useGetCarWashRecordsQuery,
+  useGetCarWashStatisticsQuery,
   useVoidCarWashRecordMutation,
   useGetCarWashStationQuery,
   useCreateCarWashStationMutation,
@@ -421,6 +454,7 @@ export const {
   useDeleteCarWashStationMutation,
   useGetCarWashStaffQuery,
   useAddCarWashStaffMutation,
+  useResetCarWashStaffPasswordMutation,
   useRemoveCarWashStaffMutation,
   useGetCarWashServicesQuery,
   useCreateCarWashServiceMutation,

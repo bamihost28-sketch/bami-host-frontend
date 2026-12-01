@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/components/providers/ToastProvider";
-import { useGetCarWashRecordsQuery, useVoidCarWashRecordMutation, type CarWashRecord } from "@/services/carWashApi";
+import { useGetCarWashRecordsQuery, useVoidCarWashRecordMutation, VEHICLE_TYPES, type CarWashRecord } from "@/services/carWashApi";
 
 const naira = (n: number) => `₦${(n ?? 0).toLocaleString()}`;
 const METHOD = { cash: "Cash", transfer: "Transfer", pos: "POS", none: "Not paid" } as const;
@@ -78,6 +78,7 @@ export function CarWashRecords({ stationId, canCancel }: { stationId: string; ca
                   </TableCell>
                   <TableCell>
                     <div className="font-mono">{r.plate}</div>
+                    {r.vehicleType && <div className="text-xs text-muted-foreground">{VEHICLE_TYPES[r.vehicleType] ?? r.vehicleType}</div>}
                     {r.repeatToday && <Badge variant="outline" className="mt-1">Same car twice today</Badge>}
                     {r.voided && <div className="text-xs">Cancelled: {r.voidReason}</div>}
                   </TableCell>
@@ -85,6 +86,7 @@ export function CarWashRecords({ stationId, canCancel }: { stationId: string; ca
                   <TableCell>{r.workerName}</TableCell>
                   <TableCell>
                     <div>{naira(r.amount)}</div>
+                    {r.belowPrice && !r.voided && <Badge variant="destructive">Price is {naira(r.listPrice ?? 0)}</Badge>}
                     <div className="text-xs text-muted-foreground">
                       {METHOD[r.paymentMethod]}{r.serviceName ? ` · ${r.serviceName}` : ""}
                     </div>
