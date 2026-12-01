@@ -18,6 +18,7 @@ import {
   useResolveCarWashTicketMutation, useGetCarWashStaffQuery,
   useAddCarWashStaffMutation, type CarWashOrderStatus,
 } from "@/services/carWashApi";
+import { CarWashRecords } from "./CarWashRecords";
 
 const STATUS_LABEL: Record<CarWashOrderStatus, string> = {
   scheduled: "Scheduled", queued: "Queued", in_wash: "In Wash", drying: "Drying",
@@ -33,7 +34,8 @@ const fmtNaira = (n: number) => `₦${n.toLocaleString()}`;
 export function CarWashManagement() {
   const { data: stationsData, isLoading: loadingStations } = useGetCarWashStationsQuery();
   const stations = stationsData?.data ?? [];
-  const station = stations[0];
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const station = stations.find((s) => s.id === selectedId) ?? stations[0];
 
   const [createOpen, setCreateOpen] = useState(false);
 
@@ -45,10 +47,27 @@ export function CarWashManagement() {
     return <CreateStationCard open={createOpen} onOpenChange={setCreateOpen} />;
   }
 
-  return <StationDashboard stationId={station.id} stationName={station.name} />;
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {stations.length > 1 && (
+          <select aria-label="Station" className="h-9 rounded-md border bg-background px-3 text-sm"
+                  value={station.id} onChange={(e) => setSelectedId(e.target.value)}>
+            {stations.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
+        )}
+        <Button size="sm" variant="outline" onClick={() => setCreateOpen(true)}>
+          <Plus className="h-3.5 w-3.5 mr-1.5" />Add station
+        </Button>
+      </div>
+      <StationDashboard key={station.id} stationId={station.id} stationName={station.name}
+                        canCancel={station.myRole === "admin"} />
+      {createOpen && <CreateStationCard open={createOpen} onOpenChange={setCreateOpen} dialogOnly />}
+    </div>
+  );
 }
 
-function CreateStationCard({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+function CreateStationCard({ open, onOpenChange, dialogOnly }: { open: boolean; onOpenChange: (v: boolean) => void; dialogOnly?: boolean }) {
   const { toast } = useToast();
   const [createStation, { isLoading }] = useCreateCarWashStationMutation();
   const [name, setName] = useState("Bami-Wash");
@@ -66,19 +85,23 @@ function CreateStationCard({ open, onOpenChange }: { open: boolean; onOpenChange
   };
 
   return (
-    <div className="flex flex-col items-center justify-center py-24 gap-4 text-center">
-      <Droplets className="h-10 w-10 text-primary" />
-      <div>
-        <h2 className="text-xl font-semibold">Set up Bami-Wash</h2>
-        <p className="text-sm text-muted-foreground mt-1">No station yet — create one to start tracking orders and revenue.</p>
-      </div>
-      <Button onClick={() => onOpenChange(true)}>Create Station</Button>
+    <div className={dialogOnly ? "" : "flex flex-col items-center justify-center py-24 gap-4 text-center"}>
+      {!dialogOnly && (
+        <>
+          <Droplets className="h-10 w-10 text-primary" />
+          <div>
+            <h2 className="text-xl font-semibold">Set up Bami-Wash</h2>
+            <p className="text-sm text-muted-foreground mt-1">No station yet — create one to start tracking orders and revenue.</p>
+          </div>
+          <Button onClick={() => onOpenChange(true)}>Create Station</Button>
+        </>
+      )}
 
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Create Bami-Wash Station</DialogTitle>
-            <DialogDescription>Single location for now — more can be added later.</DialogDescription>
+            <DialogDescription>One per location.</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div className="grid gap-2">
@@ -103,7 +126,7 @@ function CreateStationCard({ open, onOpenChange }: { open: boolean; onOpenChange
   );
 }
 
-function StationDashboard({ stationId, stationName }: { stationId: string; stationName: string }) {
+function StationDashboard({ stationId, stationName, canCancel }: { stationId: string; stationName: string; canCancel: boolean }) {
   const { data: overviewData } = useGetCarWashStationOverviewQuery(stationId, { pollingInterval: 30000 });
   const overview = overviewData?.data;
 
@@ -156,13 +179,15 @@ function StationDashboard({ stationId, stationName }: { stationId: string; stati
         </Card>
       </div>
 
-      <Tabs defaultValue="queue">
+      <Tabs defaultValue="records">
         <TabsList>
+          <TabsTrigger value="records">Wash Records</TabsTrigger>
           <TabsTrigger value="queue">Live Queue</TabsTrigger>
           <TabsTrigger value="services">Services & Pricing</TabsTrigger>
           <TabsTrigger value="tickets">Support Tickets</TabsTrigger>
           <TabsTrigger value="staff">Staff</TabsTrigger>
         </TabsList>
+        <TabsContent value="records"><CarWashRecords stationId={stationId} canCancel={canCancel} /></TabsContent>
         <TabsContent value="queue"><QueueTab stationId={stationId} /></TabsContent>
         <TabsContent value="services"><ServicesTab stationId={stationId} /></TabsContent>
         <TabsContent value="tickets"><TicketsTab stationId={stationId} /></TabsContent>

@@ -208,6 +208,29 @@ export interface ResolveTicketPayload {
   refundAmount?: number;
 }
 
+export interface CarWashRecord {
+  id: string;
+  stationId: string;
+  workerId: string;
+  workerName?: string | null;
+  plate: string;
+  photoUrl: string;
+  serviceName?: string | null;
+  amount: number;
+  paymentMethod: 'cash' | 'transfer' | 'pos' | 'none';
+  washedAt: string;
+  voided: boolean;
+  voidReason?: string | null;
+  repeatToday: boolean;
+}
+
+export interface CarWashRecordsResponse {
+  success: boolean;
+  day: string;
+  summary: { cars: number; amount: number; cash: number; transfer: number; pos: number };
+  data: CarWashRecord[];
+}
+
 interface ListResponse<T> { success: boolean; count: number; total?: number; data: T[] }
 interface ItemResponse<T> { success: boolean; data: T }
 
@@ -222,7 +245,7 @@ export const carWashApi = createApi({
     },
   })),
   tagTypes: ['CarWashStation', 'CarWashStationList', 'CarWashService', 'CarWashAddon',
-    'CarWashVehicle', 'CarWashOrder', 'CarWashOrderList', 'CarWashTicket', 'CarWashTicketList', 'CarWashStaff'],
+    'CarWashVehicle', 'CarWashOrder', 'CarWashOrderList', 'CarWashTicket', 'CarWashTicketList', 'CarWashStaff', 'CarWashRecord'],
   endpoints: (builder) => ({
     // ── overview ──────────────────────────────────────────────────────────
     getCarWashOverviewAll: builder.query<ItemResponse<CarWashOverviewAll>, void>({
@@ -255,6 +278,16 @@ export const carWashApi = createApi({
     deleteCarWashStation: builder.mutation<{ success: boolean; message: string }, string>({
       query: (id) => ({ url: `/api/carwash/stations/${id}`, method: 'DELETE' }),
       invalidatesTags: [{ type: 'CarWashStationList', id: 'LIST' }],
+    }),
+
+    // ── daily wash records ────────────────────────────────────────────────
+    getCarWashRecords: builder.query<CarWashRecordsResponse, { stationId: string; day: string }>({
+      query: ({ stationId, day }) => ({ url: `/api/carwash/stations/${stationId}/records`, params: day ? { day } : {} }),
+      providesTags: ['CarWashRecord'],
+    }),
+    voidCarWashRecord: builder.mutation<{ success: boolean }, { id: string; reason: string }>({
+      query: ({ id, reason }) => ({ url: `/api/carwash/records/${id}/void`, method: 'PATCH', body: { reason } }),
+      invalidatesTags: ['CarWashRecord'],
     }),
 
     // ── staff ─────────────────────────────────────────────────────────────
@@ -380,6 +413,8 @@ export const {
   useGetCarWashOverviewAllQuery,
   useGetCarWashStationOverviewQuery,
   useGetCarWashStationsQuery,
+  useGetCarWashRecordsQuery,
+  useVoidCarWashRecordMutation,
   useGetCarWashStationQuery,
   useCreateCarWashStationMutation,
   useUpdateCarWashStationMutation,
