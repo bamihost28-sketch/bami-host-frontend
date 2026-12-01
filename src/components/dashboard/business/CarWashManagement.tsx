@@ -425,7 +425,7 @@ function StaffTab({ stationId }: { stationId: string }) {
     }
     try {
       const result = await addStaff({ stationId, data: { name: name.trim(), email: email.trim() || undefined, phone: phone.trim() } }).unwrap();
-      toast({ title: "Staff added", description: result.data?.credentialsSent ? (result.data?.login === "phone" ? `They sign in with their phone number. Temporary password: ${result.data?.tempPassword ?? ""}` : "Login credentials sent.") : undefined });
+      toast({ title: "Staff added", description: result.data?.accountCreated === false ? "They already have an account and sign in with their existing password." : result.data?.credentialsSent ? (result.data?.login === "phone" ? `They sign in with their phone number. Temporary password: ${result.data?.tempPassword ?? ""}` : "Login credentials sent.") : undefined });
       setOpen(false); setName(""); setEmail(""); setPhone("");
     } catch {
       toast({ title: "Couldn't add staff", variant: "destructive" });
