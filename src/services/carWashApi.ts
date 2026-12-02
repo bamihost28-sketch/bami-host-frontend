@@ -390,6 +390,16 @@ export const carWashApi = createApi({
       invalidatesTags: [{ type: 'CarWashStationList', id: 'LIST' }],
     }),
 
+    // ── one person, several businesses ────────────────────────────────────
+    getTeamMember: builder.query<{ success: boolean; data: { id: string; name: string; kind: 'car_wash' | 'charging'; assigned: boolean; isOwner: boolean }[] }, string>({
+      query: (userId) => `/api/carwash/team/${userId}`,
+      providesTags: ['CarWashStaff'],
+    }),
+    setTeamMember: builder.mutation<{ success: boolean }, { userId: string; stationIds: string[] }>({
+      query: ({ userId, stationIds }) => ({ url: `/api/carwash/team/${userId}`, method: 'PUT', body: { stationIds } }),
+      invalidatesTags: ['CarWashStaff', { type: 'CarWashStationList', id: 'LIST' }],
+    }),
+
     // ── staff ─────────────────────────────────────────────────────────────
     resetCarWashStaffPassword: builder.mutation<
       { success: boolean; data: { name: string; phone?: string | null; tempPassword: string; credentialsSent: boolean } },
@@ -533,6 +543,8 @@ export const {
   useDeleteCarWashStationMutation,
   useGetCarWashStaffQuery,
   useAddCarWashStaffMutation,
+  useGetTeamMemberQuery,
+  useSetTeamMemberMutation,
   useResetCarWashStaffPasswordMutation,
   useRemoveCarWashStaffMutation,
   useGetCarWashServicesQuery,

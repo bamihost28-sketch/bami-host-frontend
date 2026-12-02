@@ -22,6 +22,7 @@ import {
 import { CarWashRecords } from "./CarWashRecords";
 import { CarWashStats } from "./CarWashStats";
 import { StaffLoginDialog, type StaffLogin } from "./StaffLoginDialog";
+import { StaffBusinessesDialog } from "./StaffBusinessesDialog";
 
 const STATUS_LABEL: Record<CarWashOrderStatus, string> = {
   scheduled: "Scheduled", queued: "Queued", in_wash: "In Wash", drying: "Drying",
@@ -487,6 +488,7 @@ export function StaffTab({ stationId }: { stationId: string }) {
   const [login, setLogin] = useState<StaffLogin | null>(null);
   const [resetPassword, { isLoading: resetting }] = useResetCarWashStaffPasswordMutation();
   const [confirm, setConfirm] = useState<{ userId: string; name: string } | null>(null);
+  const [assigning, setAssigning] = useState<{ userId: string; name: string } | null>(null);
 
   const handleReset = async () => {
     if (!confirm) return;
@@ -534,7 +536,7 @@ export function StaffTab({ stationId }: { stationId: string }) {
                 <TableHead>Phone number</TableHead>
                 <TableHead>Email</TableHead>
                 <TableHead>Role</TableHead>
-                <TableHead className="text-right">Login</TableHead>
+                <TableHead className="text-right">Manage</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -553,7 +555,12 @@ export function StaffTab({ stationId }: { stationId: string }) {
                   <TableCell>{m.phone || "—"}</TableCell>
                   <TableCell>{m.email || "—"}</TableCell>
                   <TableCell className="capitalize">{m.role}</TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-right space-x-2">
+                    {data?.owner && (
+                      <Button size="sm" variant="outline" onClick={() => setAssigning({ userId: m.userId, name: m.name ?? "this person" })}>
+                        Businesses
+                      </Button>
+                    )}
                     {m.canResetPassword && (
                       <Button size="sm" variant="outline" onClick={() => setConfirm({ userId: m.userId, name: m.name ?? "this worker" })}>
                         New password
@@ -568,6 +575,7 @@ export function StaffTab({ stationId }: { stationId: string }) {
       </CardContent>
 
       <StaffLoginDialog login={login} onClose={() => setLogin(null)} />
+      <StaffBusinessesDialog person={assigning} onClose={() => setAssigning(null)} />
 
       <Dialog open={!!confirm} onOpenChange={(o) => !o && setConfirm(null)}>
         <DialogContent className="max-w-md">
