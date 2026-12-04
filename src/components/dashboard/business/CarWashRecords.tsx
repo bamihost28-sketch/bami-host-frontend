@@ -78,6 +78,8 @@ export function CarWashRecords({ stationId, canCancel }: { stationId: string; ca
                   </TableCell>
                   <TableCell>
                     <div className="font-mono">{r.plate}</div>
+                    {(r.make || r.model || r.color) && <div className="text-xs">{[r.color, r.make, r.model].filter(Boolean).join(" ")}</div>}
+                    {r.customerPhone && <div className="text-xs text-muted-foreground">{r.customerName ? `${r.customerName} · ` : ""}{r.customerPhone}</div>}
                     {r.vehicleType && <div className="text-xs text-muted-foreground">{VEHICLE_TYPES[r.vehicleType] ?? r.vehicleType}</div>}
                     {r.repeatToday && <Badge variant="outline" className="mt-1">Same car twice today</Badge>}
                     {r.voided && <div className="text-xs">Cancelled: {r.voidReason}</div>}

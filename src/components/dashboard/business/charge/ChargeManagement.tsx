@@ -15,6 +15,7 @@ import {
 } from "@/services/carWashApi";
 import { StaffTab } from "../CarWashManagement";
 import { ChargeStats } from "./ChargeStats";
+import { ActivityLog, AiStatusBanner, Customers } from "../BusinessInsights";
 import { ChargeSettings } from "./ChargeSettings";
 
 export const naira = (n: number) => `₦${(n ?? 0).toLocaleString()}`;
@@ -122,18 +123,23 @@ function StationView({ stationId, isAdmin, station }: { stationId: string; isAdm
           </Card>
         ))}
       </div>
+      <AiStatusBanner />
       <Tabs defaultValue="board">
         <TabsList>
           <TabsTrigger value="board">Live board</TabsTrigger>
           <TabsTrigger value="history">History</TabsTrigger>
           {isAdmin && <TabsTrigger value="stats">Statistics</TabsTrigger>}
           {isAdmin && <TabsTrigger value="settings">Prices & slots</TabsTrigger>}
+          {isAdmin && <TabsTrigger value="customers">Customers</TabsTrigger>}
+          {isAdmin && <TabsTrigger value="activity">Activity</TabsTrigger>}
           <TabsTrigger value="staff">Staff</TabsTrigger>
         </TabsList>
         <TabsContent value="board"><Board tickets={active} slots={slots} /></TabsContent>
         <TabsContent value="history"><History stationId={stationId} isAdmin={isAdmin} /></TabsContent>
         {isAdmin && <TabsContent value="stats"><ChargeStats stationId={stationId} /></TabsContent>}
         {isAdmin && <TabsContent value="settings"><ChargeSettings stationId={stationId} settings={station.settings} /></TabsContent>}
+        {isAdmin && <TabsContent value="customers"><Customers /></TabsContent>}
+        {isAdmin && <TabsContent value="activity"><ActivityLog stationId={stationId} /></TabsContent>}
         <TabsContent value="staff"><StaffTab stationId={stationId} /></TabsContent>
       </Tabs>
     </div>
@@ -204,7 +210,7 @@ function History({ stationId, isAdmin }: { stationId: string; isAdmin: boolean }
                 <TableCell><a href={t.photoUrl} target="_blank" rel="noreferrer"><img src={t.photoUrl} alt={device(t)} loading="lazy" className="h-14 w-14 rounded object-cover" /></a></TableCell>
                 <TableCell>
                   <div className="font-medium">Tag {t.tag} · {device(t)}</div>
-                  <div className="text-xs text-muted-foreground">{CHARGE_TYPES[t.chargeType]}{t.slot ? ` · slot ${t.slot}` : ""}</div>
+                  <div className="text-xs text-muted-foreground">{t.color ? `${t.color} · ` : ""}{CHARGE_TYPES[t.chargeType]}{t.slot ? ` · slot ${t.slot}` : ""}</div>
                   {t.condition && <div className="text-xs">{t.condition}</div>}
                   <Badge variant="outline" className="mt-1">{status(t)}</Badge>{t.overdue && <Badge variant="destructive" className="mt-1 ml-1">Overdue</Badge>}
                   {t.collectedNote && <div className="text-xs text-destructive">{t.collectedNote}</div>}

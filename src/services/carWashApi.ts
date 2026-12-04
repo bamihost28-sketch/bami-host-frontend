@@ -230,6 +230,11 @@ export interface CarWashRecord {
   voidReason?: string | null;
   repeatToday: boolean;
   vehicleType?: string | null;
+  make?: string | null;
+  model?: string | null;
+  color?: string | null;
+  customerName?: string | null;
+  customerPhone?: string | null;
   listPrice?: number | null;
   belowPrice?: boolean;
 }
@@ -269,6 +274,7 @@ export interface ChargeTicket {
   brand?: string | null;
   model?: string | null;
   condition?: string | null;
+  color?: string | null;
   photoUrl: string;
   customerName?: string | null;
   customerPhone: string;
@@ -305,6 +311,20 @@ export interface ChargeStatistics {
   frequent: { name?: string | null; phone: string; visits: number; amount: number; lastVisit: string }[];
   overdue: ChargeTicket[];
 }
+
+export interface BusinessCustomer {
+  key: string;
+  name?: string | null;
+  phone: string;
+  visits: number;
+  amount: number;
+  businesses: string[];
+  items: string[];
+  lastVisit: string;
+  marketingOk: boolean;
+}
+
+export interface StationActivityItem { id: string; actorName?: string | null; action: string; summary: string; at: string }
 
 interface ListResponse<T> { success: boolean; count: number; total?: number; data: T[] }
 interface ItemResponse<T> { success: boolean; data: T }
@@ -398,6 +418,24 @@ export const carWashApi = createApi({
     setTeamMember: builder.mutation<{ success: boolean }, { userId: string; stationIds: string[] }>({
       query: ({ userId, stationIds }) => ({ url: `/api/carwash/team/${userId}`, method: 'PUT', body: { stationIds } }),
       invalidatesTags: ['CarWashStaff', { type: 'CarWashStationList', id: 'LIST' }],
+    }),
+
+    // ── customers, diary, AI status ───────────────────────────────────────
+    getBusinessCustomers: builder.query<{ success: boolean; data: BusinessCustomer[] }, void>({
+      query: () => '/api/carwash/customers',
+      providesTags: ['CarWashRecord', 'Charge'],
+    }),
+    draftCustomerMessage: builder.mutation<{ success: boolean; data: { message: string } }, { about: string }>({
+      query: (body) => ({ url: '/api/carwash/customers/draft', method: 'POST', body }),
+    }),
+    sendCustomerMessage: builder.mutation<{ success: boolean; data: { sent: number; chosen: number; skipped: number } }, { message: string; keys: string[] }>({
+      query: (body) => ({ url: '/api/carwash/customers/message', method: 'POST', body }),
+    }),
+    getStationActivity: builder.query<{ success: boolean; day: string; data: StationActivityItem[] }, { stationId: string; day: string }>({
+      query: ({ stationId, day }) => ({ url: `/api/carwash/stations/${stationId}/activity`, params: { day } }),
+    }),
+    getAiStatus: builder.query<{ success: boolean; data: { imageRecognition: boolean; text: boolean } }, void>({
+      query: () => '/api/carwash/ai-status',
     }),
 
     // ── staff ─────────────────────────────────────────────────────────────
@@ -543,6 +581,11 @@ export const {
   useDeleteCarWashStationMutation,
   useGetCarWashStaffQuery,
   useAddCarWashStaffMutation,
+  useGetBusinessCustomersQuery,
+  useDraftCustomerMessageMutation,
+  useSendCustomerMessageMutation,
+  useGetStationActivityQuery,
+  useGetAiStatusQuery,
   useGetTeamMemberQuery,
   useSetTeamMemberMutation,
   useResetCarWashStaffPasswordMutation,

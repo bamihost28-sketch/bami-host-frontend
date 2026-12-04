@@ -21,6 +21,7 @@ import {
 } from "@/services/carWashApi";
 import { CarWashRecords } from "./CarWashRecords";
 import { CarWashStats } from "./CarWashStats";
+import { ActivityLog, AiStatusBanner, Customers } from "./BusinessInsights";
 import { StaffLoginDialog, type StaffLogin } from "./StaffLoginDialog";
 import { StaffBusinessesDialog } from "./StaffBusinessesDialog";
 
@@ -183,10 +184,14 @@ function StationDashboard({ stationId, stationName, canCancel }: { stationId: st
         </Card>
       </div>
 
+      <AiStatusBanner />
+
       <Tabs defaultValue="records">
         <TabsList>
           <TabsTrigger value="records">Wash Records</TabsTrigger>
           {canCancel && <TabsTrigger value="stats">Statistics</TabsTrigger>}
+          {canCancel && <TabsTrigger value="customers">Customers</TabsTrigger>}
+          {canCancel && <TabsTrigger value="activity">Activity</TabsTrigger>}
           <TabsTrigger value="queue">Live Queue</TabsTrigger>
           <TabsTrigger value="services">Services & Pricing</TabsTrigger>
           <TabsTrigger value="tickets">Support Tickets</TabsTrigger>
@@ -194,6 +199,8 @@ function StationDashboard({ stationId, stationName, canCancel }: { stationId: st
         </TabsList>
         <TabsContent value="records"><CarWashRecords stationId={stationId} canCancel={canCancel} /></TabsContent>
         {canCancel && <TabsContent value="stats"><CarWashStats stationId={stationId} /></TabsContent>}
+        {canCancel && <TabsContent value="customers"><Customers /></TabsContent>}
+        {canCancel && <TabsContent value="activity"><ActivityLog stationId={stationId} /></TabsContent>}
         <TabsContent value="queue"><QueueTab stationId={stationId} /></TabsContent>
         <TabsContent value="services"><ServicesTab stationId={stationId} /></TabsContent>
         <TabsContent value="tickets"><TicketsTab stationId={stationId} /></TabsContent>
