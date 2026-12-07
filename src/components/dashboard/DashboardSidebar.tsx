@@ -30,6 +30,7 @@ import {
   Droplets,
   BatteryCharging,
 } from "lucide-react";
+import { BrandMark } from "@/components/brand/BrandMark";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import {
@@ -350,7 +351,7 @@ export const DashboardSidebar = ({
         {isCollapsed ? (
           <div className="flex flex-col items-center py-4 gap-1.5 h-full">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-glow-green mb-3 shrink-0">
-              <span className="text-white font-bold text-sm font-display">B</span>
+              <BrandMark className="h-5 w-5" />
             </div>
             <div className="flex flex-col items-center gap-1 flex-1 w-full px-2 overflow-y-auto">
               {(Object.keys(groupedItems) as Array<keyof typeof groupedItems>).map((cat) =>
@@ -397,7 +398,7 @@ export const DashboardSidebar = ({
             <div className="flex items-center justify-between mb-5 px-2">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-glow-green shrink-0">
-                  <span className="text-white font-bold text-sm font-display">B</span>
+                  <BrandMark className="h-5 w-5" />
                 </div>
                 <div>
                   <p className="text-sm font-bold text-sidebar-foreground leading-tight font-display tracking-tight">Bami Host</p>

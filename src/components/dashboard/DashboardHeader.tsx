@@ -1,4 +1,5 @@
 import { Bell, Settings, LogOut, Menu, X, Search } from "lucide-react";
+import { BrandMark } from "@/components/brand/BrandMark";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { useGetNotificationCountQuery } from "@/services/notificationsApi";
@@ -38,7 +39,7 @@ export const DashboardHeader = ({ onMenuClick, sidebarOpen, sidebarCollapsed }: 
           {/* Page context - mobile only (sidebar shows brand on desktop) */}
           <div className="md:hidden flex items-center gap-2">
             <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-sm">
-              <span className="text-white font-bold text-xs font-display">B</span>
+              <BrandMark className="h-4 w-4" />
             </div>
             <span className="text-sm font-semibold text-foreground font-display tracking-tight">Bami Host</span>
           </div>
